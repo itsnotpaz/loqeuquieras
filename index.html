@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Física: Sensor de Frenado</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-slate-900 text-white p-5">
+
+    <div class="max-w-md mx-auto space-y-6">
+
+        <header class="text-center">
+
+            <h1 class="text-xl font-bold text-blue-400">Análisis de Desaceleración</h1>
+
+            <p class="text-xs text-gray-400">Ingeniería en Ciencias de la Computación</p>
+
+        </header>
+
+
+
+        <button id="initBtn" class="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-lg font-bold transition-all shadow-lg">
+
+            ACTIVAR SENSORES (X, Y, Z)
+
+        </button>
+
+
+
+        <div id="dashboard" class="hidden space-y-4">
+
+            <!-- Ejes en Tiempo Real -->
+
+            <div class="grid grid-cols-3 gap-2 text-center font-mono text-sm">
+
+                <div class="bg-slate-800 p-2 rounded">X: <span id="valX">0</span></div>
+
+                <div class="bg-slate-800 p-2 rounded">Y: <span id="valY">0</span></div>
+
+                <div class="bg-slate-800 p-2 rounded">Z: <span id="valZ">0</span></div>
+
+            </div>
+
+
+
+            <!-- Cálculo Vectorial -->
+
+            <div class="bg-slate-800 p-6 rounded-2xl border-2 border-slate-700 text-center">
+
+                <p class="text-gray-400 uppercase text-xs tracking-widest mb-1">Magnitud de Desaceleración</p>
+
+                <div id="totalAcc" class="text-5xl font-black mb-2">0.00</div>
+
+                <p class="text-sm">m/s²</p>
+
+            </div>
+
+
+
+            <!-- Alerta de Riesgo -->
+
+            <div id="statusCard" class="p-4 rounded-xl text-center font-bold text-lg border-2 border-transparent transition-all">
+
+                SISTEMA LISTO
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        const initBtn = document.getElementById('initBtn');
+
+        const dashboard = document.getElementById('dashboard');
+
+        const statusCard = document.getElementById('statusCard');
+
+        
+
+        const UMBRAL_PRUEBA = 1.0; // Lo que pediste para probar con la mano
+
+
+
+        async function start() {
+
+            if (typeof DeviceMotionEvent.requestPermission === 'function') {
+
+                const res = await DeviceMotionEvent.requestPermission();
+
+                if (res !== 'granted') return alert("Acceso denegado");
+
+            }
+
+
+
+            initBtn.classList.add('hidden');
+
+            dashboard.classList.remove('hidden');
+
+
+
+            window.addEventListener('devicemotion', (event) => {
+
+                // Usamos acceleration (sin gravedad) para mayor precisión en el frenado
+
+                let x = event.acceleration.x || 0;
+
+                let y = event.acceleration.y || 0;
+
+                let z = event.acceleration.z || 0;
+
+
+
+                // Cálculo de la magnitud del vector (Pitágoras 3D)
+
+                let magnitude = Math.sqrt(x*x + y*y + z*z);
+
+
+
+                document.getElementById('valX').innerText = x.toFixed(2);
+
+                document.getElementById('valY').innerText = y.toFixed(2);
+
+                document.getElementById('valZ').innerText = z.toFixed(2);
+
+                document.getElementById('totalAcc').innerText = magnitude.toFixed(2);
+
+
+
+                updateUI(magnitude);
+
+            });
+
+        }
+
+
+
+        function updateUI(acc) {
+
+            if (acc > UMBRAL_PRUEBA) {
+
+                statusCard.innerText = "¡RIESGO: FRENADO PELIGROSO!";
+
+                statusCard.className = "p-4 rounded-xl text-center font-bold text-lg bg-red-900/50 border-red-500 text-red-200";
+
+            } else if (acc > 0.2) {
+
+                statusCard.innerText = "FRENADO SEGURO";
+
+                statusCard.className = "p-4 rounded-xl text-center font-bold text-lg bg-green-900/50 border-green-500 text-green-200";
+
+            } else {
+
+                statusCard.innerText = "ESTACIONARIO / VELOCIDAD CONSTANTE";
+
+                statusCard.className = "p-4 rounded-xl text-center font-bold text-lg bg-slate-800 border-slate-600 text-gray-400";
+
+            }
+
+        }
+
+
+
+        initBtn.addEventListener('click', start);
+
+    </script>
+
+</body>
+
+</html>
